@@ -1,0 +1,16 @@
+{
+  "name": "송이 비서실",
+  "short_name": "송이 비서실",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#faf8ff",
+  "theme_color": "#8b5cf6",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

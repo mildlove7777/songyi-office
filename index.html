@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>송이 비서실</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <meta name="theme-color" content="#8b5cf6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <style>
+    :root {
+      --bg: #faf8ff;
+      --card: #ffffff;
+      --text: #1f1b2e;
+      --muted: #7b748f;
+      --accent: #8b5cf6;
+      --accent-soft: #f2ecff;
+      --border: #ece6fa;
+      --shadow: 0 8px 24px rgba(109, 74, 200, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      background: var(--bg);
+      position: relative;
+      padding-bottom: 84px;
+    }
+
+    /* PIN Lock Screen */
+    .pin-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #ffffff 0%, #f8f4ff 100%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px 36px;
+    }
+    .pin-screen.hidden { display: none; }
+    .pin-icon {
+      width: 84px;
+      height: 84px;
+      border-radius: 22px;
+      object-fit: cover;
+      box-shadow: 0 10px 26px rgba(139, 92, 246, 0.2);
+      margin-bottom: 14px;
+    }
+    .pin-title { font-size: 20px; font-weight: 800; margin: 0 0 4px; }
+    .pin-sub { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+    .pin-dots { display: flex; gap: 14px; margin-bottom: 24px; }
+    .pin-dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: #e5ddf8; transition: transform .15s, background .15s;
+    }
+    .pin-dot.filled { background: var(--accent); transform: scale(1.12); }
+    .pin-dot.error { background: #ef4444; }
+    .pin-pad {
+      display: grid; grid-template-columns: repeat(3, 76px); gap: 12px;
+      margin-bottom: 20px;
+    }
+    .pin-key {
+      height: 54px; border-radius: 16px; border: 1px solid var(--border);
+      background: #ffffff; font-size: 22px; font-weight: 700; color: var(--text);
+      box-shadow: 0 2px 8px rgba(31, 27, 46, 0.04); cursor: pointer;
+    }
+    .pin-key:active { transform: scale(0.95); background: var(--accent-soft); }
+    .pin-key.empty { visibility: hidden; }
+    .pin-remember {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--muted); cursor: pointer;
+    }
+    .pin-remember input { accent-color: var(--accent); width: 16px; height: 16px; }
+    .pin-footer {
+      position: absolute; bottom: 18px; font-size: 11px; color: #a79ec0;
+    }
+
+    /* Header */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px 10px;
+      position: sticky; top: 0; background: rgba(250, 248, 255, 0.9);
+      backdrop-filter: blur(10px); z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #a78bfa, #7c3aed);
+      color: #fff; font-weight: 800; font-size: 15px;
+      display: grid; place-items: center;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25);
+    }
+    .brand-name { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+    .live-pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px;
+      background: #ffffff; border: 1px solid var(--border);
+      font-size: 12px; font-weight: 700; color: #524a68;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+
+    .container { padding: 6px 16px 18px; }
+
+    /* Hero Card */
+    .hero-card {
+      position: relative; border-radius: 22px; overflow: hidden;
+      background: #ffffff; box-shadow: var(--shadow);
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .hero-img { width: 100%; height: 210px; object-fit: cover; display: block; }
+    .hero-bubble {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+      border-radius: 16px; padding: 10px 12px;
+      display: flex; align-items: flex-start; gap: 8px;
+      box-shadow: 0 6px 18px rgba(31, 27, 46, 0.08);
+    }
+    .hero-mini-badge {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+      background: #8b5cf6; color: #fff; font-size: 12px; font-weight: 800;
+      display: grid; place-items: center; margin-top: 1px;
+    }
+    .hero-text-wrap strong { display: block; font-size: 11px; color: var(--accent); margin-bottom: 2px; }
+    .hero-text-wrap span { font-size: 13px; font-weight: 600; line-height: 1.38; color: var(--text); }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      background: #ffffff; border-radius: 18px; padding: 13px 6px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      margin-bottom: 18px; text-align: center;
+    }
+    .stat-val { font-size: 17px; font-weight: 800; color: var(--text); margin-bottom: 3px; }
+    .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* Section Header */
+    .sec-head {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin: 0 2px 10px;
+    }
+    .sec-title { font-size: 17px; font-weight: 800; }
+    .sec-date { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    /* 2x2 Grid */
+    .grid-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .tile {
+      border-radius: 20px; padding: 14px; border: 1px solid transparent;
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 158px; cursor: pointer; transition: transform .12s;
+      box-shadow: 0 6px 18px rgba(31, 27, 46, 0.05);
+    }
+    .tile:active { transform: scale(0.97); }
+    .tile.purple { background: linear-gradient(180deg, #f5f0ff, #ede4ff); border-color: #e2d4ff; }
+    .tile.orange { background: linear-gradient(180deg, #fff5ec, #ffead8); border-color: #fde0c6; }
+    .tile.pink   { background: linear-gradient(180deg, #fff1f6, #ffe3ed); border-color: #ffd0e0; }
+    .tile.green  { background: linear-gradient(180deg, #effcf4, #dff7e9); border-color: #c7eed8; }
+
+    .tile-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .tile-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+    .tile-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85); color: #4c4563; white-space: nowrap;
+    }
+    .tile-body { font-size: 12.5px; line-height: 1.45; color: #3d3654; margin-bottom: 12px; font-weight: 500; }
+    .tile-btn {
+      width: 100%; border: none; border-radius: 11px; padding: 8px 10px;
+      font-size: 12px; font-weight: 700; color: #ffffff;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tile.purple .tile-btn { background: #7c3aed; }
+    .tile.orange .tile-btn { background: #ea580c; }
+    .tile.pink   .tile-btn { background: #db2777; }
+    .tile.green  .tile-btn { background: #16a34a; }
+
+    /* Timeline & Checklist Tabs */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .list-card {
+      background: #ffffff; border-radius: 18px; padding: 14px 16px;
+      border: 1px solid var(--border); box-shadow: var(--shadow);
+      margin-bottom: 11px;
+    }
+    .tl-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .tl-date { font-size: 15px; font-weight: 800; }
+    .tl-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: #6d28d9; }
+    .tl-items { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.65; color: #3a344f; }
+
+    .chk-row {
+      display: flex; align-items: center; gap: 11px; padding: 13px 14px;
+      background: #ffffff; border-radius: 16px; border: 1px solid var(--border);
+      margin-bottom: 9px; cursor: pointer;
+    }
+    .chk-row input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .chk-title { font-size: 13.5px; font-weight: 600; flex: 1; line-height: 1.4; }
+    .chk-row.done .chk-title { text-decoration: line-through; color: #a19ab8; }
+    .chk-cat { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #f3effd; color: #6d28d9; }
+
+    .pin-change-btn {
+      width: 100%; margin-top: 10px; padding: 12px; border-radius: 14px;
+      border: 1px dashed #c4b5fd; background: #faf7ff; color: #6d28d9;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 440px; height: 68px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(3, 1fr); z-index: 30;
+    }
+    .nav-btn {
+      border: none; background: transparent; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+      font-size: 11px; font-weight: 700; color: #9a92b2; cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 19px; }
+    .nav-btn.active { color: #6d28d9; }
+
+    /* Detail Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(22, 18, 36, 0.45);
+      display: none; align-items: flex-end; justify-content: center; z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-sheet {
+      width: 100%; max-width: 440px; background: #ffffff;
+      border-radius: 24px 24px 0 0; padding: 20px 18px 28px;
+      max-height: 78dvh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-title { font-size: 18px; font-weight: 800; }
+    .modal-close {
+      border: none; background: #f3effd; color: #5b21b6;
+      width: 32px; height: 32px; border-radius: 50%; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .detail-item {
+      padding: 11px 12px; border-radius: 14px; background: #faf8ff;
+      border: 1px solid var(--border); margin-bottom: 9px;
+    }
+    .detail-lbl { font-size: 11.5px; font-weight: 800; color: #7c3aed; margin-bottom: 3px; }
+    .detail-txt { font-size: 13.5px; line-height: 1.45; color: var(--text); }
+  </style>
+</head>
+<body>
+  <div id="pinScreen" class="pin-screen">
+    <img src="./icon.png" alt="송이 비서실" class="pin-icon" />
+    <h1 class="pin-title">송이 비서실</h1>
+    <p id="pinHint" class="pin-sub">비밀번호 입력 (초기값 0702)</p>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-pad">
+      <button class="pin-key" data-k="1">1</button><button class="pin-key" data-k="2">2</button><button class="pin-key" data-k="3">3</button>
+      <button class="pin-key" data-k="4">4</button><button class="pin-key" data-k="5">5</button><button class="pin-key" data-k="6">6</button>
+      <button class="pin-key" data-k="7">7</button><button class="pin-key" data-k="8">8</button><button class="pin-key" data-k="9">9</button>
+      <button class="pin-key empty"></button><button class="pin-key" data-k="0">0</button><button class="pin-key" data-k="back">⌫</button>
+    </div>
+    <label class="pin-remember">
+      <input type="checkbox" id="rememberChk" checked />
+      이 기기에서 기억하기
+    </label>
+    <div id="pinFooter" class="pin-footer">민현 님만 보는 비서실 · 송이(ㅅ)</div>
+  </div>
+
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-badge">ㅅ</div>
+        <div class="brand-name">송이 비서실</div>
+      </div>
+      <div class="live-pill">
+        <span class="live-dot"></span>
+        <span id="liveLabel">LIVE · 12.01</span>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="tab-home" class="tab-panel active">
+        <div class="hero-card">
+          <img src="./hero.png" alt="송이" class="hero-img" />
+          <div class="hero-bubble">
+            <div class="hero-mini-badge">ㅅ</div>
+            <div class="hero-text-wrap">
+              <strong>송이</strong>
+              <span id="heroMsg">불러오는 중...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-bar" id="statsBar"></div>
+
+        <div class="sec-head">
+          <div class="sec-title">오늘의 비서실</div>
+          <div class="sec-date" id="fullDate">2026.12.01</div>
+        </div>
+
+        <div class="grid-2x2" id="cardGrid"></div>
+      </section>
+
+      <section id="tab-schedule" class="tab-panel">
+        <div class="sec-head">
+          <div class="sec-title">다가오는 일정</div>
+          <div class="sec-date">캘린더 연동</div>
+        </div>
+        <div id="timelineList"></div>
+      </section>
+
+      <section id="tab-check" class="tab-panel">
+        <div class="sec-head">
+          <div class="sec-title">할 일 & 체크리스트</div>
+          <div class="sec-date">터치해서 완료</div>
+        </div>
+        <div id="checkList"></div>
+        <button class="pin-change-btn" id="changePinBtn">🔒 잠금 비밀번호 변경</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home"><span class="ico">🏠</span><span>홈</span></button>
+      <button class="nav-btn" data-tab="schedule"><span class="ico">📅</span><span>일정</span></button>
+      <button class="nav-btn" data-tab="check"><span class="ico">✅</span><span>체크</span></button>
+    </nav>
+  </div>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle"></div>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_KEY = 'songyi_office_pin';
+    const UNLOCK_KEY = 'songyi_office_unlocked';
+    const CHK_KEY = 'songyi_office_checks';
+
+    let savedPin = localStorage.getItem(PIN_KEY) || '0702';
+    let entered = '';
+    const pinScreen = document.getElementById('pinScreen');
+    const pinDots = Array.from(document.querySelectorAll('.pin-dot'));
+    const pinHint = document.getElementById('pinHint');
+
+    if (localStorage.getItem(UNLOCK_KEY) === '1') {
+      pinScreen.classList.add('hidden');
+    }
+
+    function renderDots(isErr = false) {
+      pinDots.forEach((d, i) => {
+        d.classList.toggle('filled', i < entered.length);
+        d.classList.toggle('error', isErr);
+      });
+    }
+
+    document.querySelectorAll('.pin-key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.k;
+        if (!k) return;
+        if (k === 'back') {
+          entered = entered.slice(0, -1);
+          renderDots();
+          return;
+        }
+        if (entered.length >= 4) return;
+        entered += k;
+        renderDots();
+        if (entered.length === 4) {
+          if (entered === savedPin) {
+            if (document.getElementById('rememberChk').checked) {
+              localStorage.setItem(UNLOCK_KEY, '1');
+            }
+            pinScreen.classList.add('hidden');
+          } else {
+            renderDots(true);
+            pinHint.textContent = '비밀번호가 달라요. 다시 눌러 주세요';
+            setTimeout(() => {
+              entered = '';
+              renderDots(false);
+            }, 450);
+          }
+        }
+      });
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const modalBg = document.getElementById('modalBg');
+    document.getElementById('modalClose').addEventListener('click', () => modalBg.classList.remove('open'));
+    modalBg.addEventListener('click', e => { if (e.target === modalBg) modalBg.classList.remove('open'); });
+
+    document.getElementById('changePinBtn').addEventListener('click', () => {
+      const next = prompt('새 4자리 숫자 비밀번호를 입력해 주세요 (예: 0702)');
+      if (next && /^\d{4}$/.test(next)) {
+        savedPin = next;
+        localStorage.setItem(PIN_KEY, next);
+        localStorage.removeItem(UNLOCK_KEY);
+        alert('비밀번호가 변경됐어요! 다음 접속부터 새 비밀번호로 열려요.');
+      } else if (next !== null) {
+        alert('숫자 4자리로 입력해 주세요.');
+      }
+    });
+
+    fetch('./data.json?v=' + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('liveLabel').textContent = 'LIVE · ' + data.updatedLabel;
+        document.getElementById('fullDate').textContent = data.updatedFull;
+        document.getElementById('pinFooter').textContent = '민현 님만 보는 비서실 · ' + data.updatedLabel;
+        document.getElementById('heroMsg').textContent = data.statusMessage;
+
+        document.getElementById('statsBar').innerHTML = data.stats.map(s => `
+          <div><div class="stat-val">${s.value}</div><div class="stat-lbl">${s.label}</div></div>
+        `).join('');
+
+        const grid = document.getElementById('cardGrid');
+        grid.innerHTML = data.cards.map(c => `
+          <div class="tile ${c.theme}" data-id="${c.id}">
+            <div>
+              <div class="tile-top">
+                <div class="tile-title">${c.icon} ${c.title}</div>
+                <div class="tile-badge">${c.badge}</div>
+              </div>
+              <div class="tile-body">${c.summary}</div>
+            </div>
+            <div class="tile-btn"><span>상세 보기</span><span>→</span></div>
+          </div>
+        `).join('');
+
+        grid.querySelectorAll('.tile').forEach(el => {
+          el.addEventListener('click', () => {
+            const card = data.cards.find(x => x.id === el.dataset.id);
+            document.getElementById('modalTitle').textContent = card.icon + ' ' + card.title;
+            document.getElementById('modalBody').innerHTML = card.details.map(d => `
+              <div class="detail-item">
+                <div class="detail-lbl">${d.label}</div>
+                <div class="detail-txt">${d.text}</div>
+              </div>
+            `).join('');
+            modalBg.classList.add('open');
+          });
+        });
+
+        document.getElementById('timelineList').innerHTML = data.timeline.map(t => `
+          <div class="list-card">
+            <div class="tl-head">
+              <div class="tl-date">${t.date}</div>
+              <div class="tl-tag">${t.tag}</div>
+            </div>
+            <ul class="tl-items">${t.items.map(i => `<li>${i}</li>`).join('')}</ul>
+          </div>
+        `).join('');
+
+        const checkedMap = JSON.parse(localStorage.getItem(CHK_KEY) || '{}');
+        const chkList = document.getElementById('checkList');
+        chkList.innerHTML = data.checklist.map(item => `
+          <label class="chk-row ${checkedMap[item.id] ? 'done' : ''}">
+            <input type="checkbox" data-id="${item.id}" ${checkedMap[item.id] ? 'checked' : ''} />
+            <span class="chk-title">${item.title}</span>
+            <span class="chk-cat">${item.category}</span>
+          </label>
+        `).join('');
+
+        chkList.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('change', () => {
+            checkedMap[inp.dataset.id] = inp.checked;
+            localStorage.setItem(CHK_KEY, JSON.stringify(checkedMap));
+            inp.closest('.chk-row').classList.toggle('done', inp.checked);
+          });
+        });
+      });
+  </script>
+</body>
+</html>
